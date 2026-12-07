@@ -1,0 +1,510 @@
+<!doctype html>
+<!--
+  Coursework Helper: Ethics and Fairness (stage 8), drafted 24 November 2026 for week 9, revised 2 December.
+  Built on the design of this folder (style.css, and the same script as evaluate.html, with the type cards from visualise.html).
+  Every paragraph on this page is new wording. Open the page with ?review on the end of the address to shade it.
+  Example outputs were run on Bank Marketing, prepared as in the week 5 to week 8 labs, with scikit-learn 1.9.0
+  and fairlearn 0.15.0, by generated/week9/scripts/helper_fairness_outputs.py. The model in the examples is
+  GradientBoostingClassifier(random_state=0), the model explained in the week 8 lab.
+  Name keys new to this page start with fg (fgfile, fgcol, fgother, fgwatch); pos is shared with evaluate.html.
+-->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ethics and Fairness · Coursework Helper</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .figbox.small{max-width:30rem}
+  body.review [data-draft]{background:#FFF6D6;box-shadow:0 0 0 3px #FFF6D6;border-radius:3px}
+  .typecards{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem;margin:.7rem 0 .4rem}
+  .tcard{display:block;position:relative;text-decoration:none;color:inherit;padding:.8rem .9rem;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .tcard:hover,.tcard.on{border-color:var(--purple);box-shadow:0 10px 24px -16px rgba(104,39,115,.5)}
+  .tcard.on{background:var(--purple-soft)}
+  .tcard h3{padding-right:1.2rem}
+  .tcard .chev{position:absolute;top:.7rem;right:.8rem;color:var(--muted);transition:transform .25s}
+  .tcard.on .chev{transform:rotate(180deg)}
+  .tcard p{max-width:none;margin:.35rem 0 0;font-size:.93rem;line-height:1.4}
+  .tcard .tvals{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;font-family:var(--mono);font-size:.84rem;color:var(--purple-dark)}
+  .branch{border-left:3px solid var(--purple);padding:.1rem 0 .3rem 1rem;margin:.9rem 0 .4rem;animation:rise .3s both}
+  .branch[hidden]{display:none}
+  .branchhead{font-size:1.12rem!important;font-weight:700;color:var(--purple-dark);max-width:none!important}
+  .rowcheck{margin:1.2rem 0 1.6rem}
+  .dsgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin:.7rem 0}
+  @media (max-width:760px){.typecards,.dsgrid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<div class="topbar"></div>
+<div class="masthead"><a class="brand" href="index.html">Coursework Helper</a><span class="crumbs">› Stage 8 · Ethics and Fairness · Week 9</span>
+<div class="namesdock"><button class="namesbtn" id="namesbtn" aria-expanded="false">Your names: <code id="nm-df">df</code> · <code id="nm-target">target</code> <span class="chev">▾</span></button>
+<div class="namespanel" id="namespanel" hidden><p>Type the names from your own notebook once. Every code block on the page changes to match, and they are remembered on this computer.</p>
+<label>Your table <input data-key="df" value="df"></label><label>Your target column <input data-key="target" value="target"></label><label>Your trained model <input data-key="model" value="model"></label></div></div></div>
+<main class="wrap">
+<h1>Ethics and Fairness</h1>
+<div class="intro-text"><p>In the last stage, we opened a model up and checked which columns it uses. In this stage, we ask what happens when somebody uses the model to make decisions. We ask who its guesses affect, whether it works as well for one group as for another, and whether it will keep working. This stage can be broken into three core questions, which are the three sections below. The code on this page uses the names from the labs (<code>X</code>, <code>y</code>, <code>X_train</code>, <code>X_test</code>, <code>y_train</code> and <code>y_test</code>) and a model that you have already trained.</p>
+<p>Which questions you need depends on what one row of your table is, so pick the card that matches your dataset first.</p></div>
+
+<div class="rowcheck">
+<div class="typecards">
+<a class="dscard tcard" href="#rows-people" data-branch="rows-people" role="button" aria-expanded="false"><span class="chev">▾</span><h3>Each row is a person</h3><p class="tvals">a client, a student, a tenant</p><p>A wrong guess happens to somebody.</p></a>
+<a class="dscard tcard" href="#rows-things" data-branch="rows-things" role="button" aria-expanded="false"><span class="chev">▾</span><h3>Each row is a thing</h3><p class="tvals">a house, a photo, a film</p><p>Somebody acts on the guess.</p></a>
+</div>
+<div class="branch" id="rows-people" hidden>
+<p class="branchhead">Each row is a person, so every question on this page applies</p>
+<p>Your model's guesses are about people, so a wrong guess happens to somebody. Start with <a href="#g-groups" data-panel="groups"><strong>"Does it treat groups differently?"</strong></a>, and work through the three panels in order.</p>
+</div>
+<div class="branch" id="rows-things" hidden>
+<p class="branchhead">Each row is a thing, and people are still affected one step away</p>
+<p>A thing cannot be treated unfairly. The people are the ones who act on the guess, or who live with its result, such as the person whose photo a website takes down by mistake, or the member of staff who has to check the complaint. So start with <a href="#g-after" data-panel="after"><strong>"What happens after it is built?"</strong></a>, where every question applies to you.</p>
+<p>The first panel is still worth a look if your table has a column that sorts the rows into a few kinds, such as a size or a colour. Scoring each kind separately shows whether the model works for all of them. Use that column wherever the page says "a column about people". If you have no column like that, the answers themselves are your groups, and you already have recall for each answer from <a href="evaluate.html#q-report">"How do I get precision, recall and F1?"</a> in the Evaluate stage.</p>
+</div>
+</div>
+
+<div class="model" id="model">
+  <a class="panel" href="#g-groups" data-group="groups">
+    <svg viewBox="0 0 200 120" fill="none" stroke="#682773" stroke-width="2" stroke-linecap="round">
+      <path d="M30 104h140" stroke="#D8CDDD"/>
+      <rect x="44" y="76" width="22" height="28" rx="3" fill="#fff"/>
+      <rect x="76" y="72" width="22" height="32" rx="3" fill="#fff"/>
+      <rect x="108" y="64" width="22" height="40" rx="3" fill="#fff"/>
+      <rect x="140" y="22" width="22" height="82" rx="3" fill="#F9EBDD" stroke="#C9742C"/>
+    </svg>
+    <h2>Does it treat groups differently?</h2><p>Split the test set into groups of people, and score the model for each group by itself.</p>
+  </a>
+  <a class="panel" href="#g-source" data-group="source">
+    <svg viewBox="0 0 200 120" fill="none" stroke="#682773" stroke-width="2" stroke-linecap="round">
+      <rect x="34" y="24" width="50" height="72" rx="5" fill="#fff" stroke="#D8CDDD" stroke-dasharray="4 5"/>
+      <rect x="116" y="24" width="50" height="72" rx="5" fill="#F9EBDD" stroke="#C9742C"/>
+      <path d="M88 60h22M104 53l7 7-7 7"/>
+    </svg>
+    <h2>Where does a gap come from?</h2><p>Check whether the model uses a column about people, and whether another column stands in for it.</p>
+  </a>
+  <a class="panel" href="#g-after" data-group="after">
+    <svg viewBox="0 0 200 120" fill="none" stroke="#682773" stroke-width="2" stroke-linecap="round">
+      <path d="M30 104h140M30 104V16" stroke="#D8CDDD"/>
+      <path d="M38 34h46l14 4 16 22 20 22 30 6"/>
+      <path d="M100 16v88" stroke="#C9742C" stroke-dasharray="3 5"/>
+    </svg>
+    <h2>What happens after it is built?</h2><p>Work out who a wrong guess affects, whether the model lasts, and what it should not be used for.</p>
+  </a>
+</div>
+
+<div id="layout">
+
+<!-- ============================================================ 1 -->
+<div class="group" id="g-groups" hidden>
+<p class="gintro">One score for the whole test set cannot tell us whether the model works as well for one group of people as for another. The questions below split the test set into groups, and score each group by itself.</p>
+
+<section class="q" id="q-which"><button class="qhead" aria-expanded="false"><span class="title">Which of my columns describe groups of people? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>We look for columns that say who somebody is, because those are the groups a model should not treat differently without a good reason.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>A column describes a group of people when it says who somebody is, and not what they did. Age, sex, race, marital status and nationality are examples. In many countries the law protects people from being treated differently because of these, so they are often called protected characteristics.</p>
+<p>To find yours, we go through three steps.</p>
+<ol class="steps-list">
+<li>Open your dataset's documentation, and read what each column and each of its values means.</li>
+<li>For each column, ask whether it says who the person is, or something they did or have. A column of the first kind goes on your list.</li>
+<li>Ask who could be worse off if your model worked less well for them. Those are the groups that matter for your problem.</li>
+</ol>
+<p>Our example on this page is Bank Marketing, where the columns about people are <code>age</code>, <code>job</code>, <code>marital</code> and <code>education</code>. We use <code>age</code>.</p>
+<p>If each row of your table is a thing, look for a column that sorts the rows into a few kinds, and use that. If there is no column like that, go to the third panel.</p>
+<p>In your report, name the columns you checked, and say why those are the ones that matter for your problem.</p>
+</div></div></section>
+
+<section class="q" id="q-keep"><button class="qhead" aria-expanded="false"><span class="title">How do I keep those columns for my test rows? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>The Prepare stage changed these columns, so we fetch them again as they were when the file was loaded.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>To split the test set by job, we need a column that says "retired" or "student". The Prepare stage turned that column into yes-or-no columns such as <code>job_retired</code>, so <code>X_test</code> no longer has it. The simplest way to get it back is to load the file again under a new name.</p>
+<div class="extra"><span class="tag">Interactive</span> Type the name of your file <input data-key="fgfile" value="your_file.csv"> and a column about people <input data-key="fgcol" value="age">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="original = pd.read_csv('{fgfile}')
+people = original.loc[X_test.index]
+
+print(len(people), len(X_test))
+print(people['{fgcol}'].head())"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">13564 13564
+3893     41
+40121    20
+6320     43
+41702    45
+5727     43
+Name: age, dtype: int64</pre></div>
+<p><code>X_test.index</code> is the list of row labels that the split put in the test set, and <code>.loc</code> picks the same rows out of the table we have just loaded. So <code>people</code> holds the test rows, in the same order as <code>X_test</code>, with every column as it was in the file.</p>
+<p>On your own data, there are three things to check.</p>
+<ol class="steps-list">
+<li>The two numbers on the first line are the same.</li>
+<li>The first few values look like the column in your file.</li>
+<li><code>len(original)</code> is the number of rows your prepared table had before the split. If we removed rows in the Prepare stage and then numbered the rows again, the groups no longer line up with the test rows, and no error tells us so.</li>
+</ol>
+<p>If the code stops with an error, it is usually one of these.</p>
+<ol class="steps-list">
+<li><code>FileNotFoundError</code> means that the file name is not the one you used in the Load stage.</li>
+<li><code>AttributeError: 'numpy.ndarray' object has no attribute 'index'</code> means that <code>X_test</code> is no longer a table, which happens when a scaler is used outside a pipeline. Run the line on the table you had straight after the split.</li>
+<li><code>KeyError</code> with a list of numbers means that the row labels were reset after loading, so the rows can no longer be matched.</li>
+</ol>
+<p>In your report, you do not need to mention this step.</p>
+</div></div></section>
+
+<section class="q" id="q-bands"><button class="qhead" aria-expanded="false"><span class="title">How do I turn a number column like age into groups? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>A score needs a group of rows to be worked out on, so we sort the numbers into a few bands.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>A text column such as <code>job</code> is already a set of groups. A number column such as <code>age</code> has too many different values, so we sort the ages into bands with <code>pd.cut</code>.</p>
+<div class="extra"><span class="tag">Interactive</span> Type your number column <input data-key="fgcol" value="age">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="groups = pd.cut(people['{fgcol}'], bins=[0, 29, 39, 49, 59, 120], labels=['under 30', '30 to 39', '40 to 49', '50 to 59', '60 and over'])
+print(groups.value_counts().sort_index())"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">age
+under 30       1627
+30 to 39       5464
+40 to 49       3453
+50 to 59       2488
+60 and over     532
+Name: count, dtype: int64</pre></div>
+<p><code>people</code> comes from the question above. The code has two parts to change.</p>
+<ol class="steps-list">
+<li><code>bins</code> is the list of edges. Each band runs from just above one edge up to and including the next, so the first band is 1 to 29 and the last is 60 to 120.</li>
+<li><code>labels</code> gives each band a name, and there is always one fewer name than edges.</li>
+</ol>
+<p>In Bank Marketing, 5,464 of the test clients are in their thirties and only 532 are 60 or over. On your own data, look at the smallest group, because we come back to it in "Is the gap real, or is the group too small?".</p>
+<p>For a text column there is nothing to cut. Use the column as it is, and give any empty cells a name of their own, because the next question cannot work with gaps.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="groups = people['{fgcol}'].fillna('unknown')"></pre></div>
+<p>If something looks wrong, it is usually one of these.</p>
+<ol class="steps-list">
+<li><code>ValueError: Bin labels must be one fewer than the number of bin edges</code> means that the edges and the names do not match, so count them again.</li>
+<li>The counts add up to fewer rows than your test set. Some values fall outside your first or last edge, so make the edges wider and run the code again. The <code>fillna</code> line above does not work on a column that has been sorted into bands.</li>
+</ol>
+<p>In your report, say which bands you used and how many rows are in each.</p>
+</div></div></section>
+
+<section class="q" id="q-install"><button class="qhead" aria-expanded="false"><span class="title">How do I install fairlearn? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>fairlearn is a separate library, so we install it once before we can import it.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>First, run this once, in its own cell. It can take a minute. The number is the version on the lab machines, which is the one this page was tested with.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="%pip install fairlearn==0.15.0"></pre></div>
+<p>Then restart the kernel (Kernel, then Restart), so that Python can see the new library, and run your notebook again from the top. Next, we import the three tools we need from it:</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="from fairlearn.metrics import MetricFrame, count, selection_rate"></pre></div>
+<p>Nothing prints when this works. If you see <code>ModuleNotFoundError: No module named 'fairlearn'</code>, the install has not finished, or the kernel has not been restarted since.</p>
+</div></div></section>
+
+<section class="q" id="q-score"><button class="qhead" aria-expanded="false"><span class="title">How do I score each group separately? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small><code>MetricFrame</code> works out the same scores once for every group, and puts them in one table.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>First, we choose the answer we want to follow, and turn the real answers and the model's guesses into True and False for that answer.</p>
+<div class="extra"><span class="tag">Interactive</span> Type the name of your trained model <input data-key="model" value="model"> and the answer to follow <input data-key="pos" value="'yes'">, as <code>classes_</code> prints it (in quotes if it is text), then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="really = y_test == {pos}
+guessed = pd.Series({model}.predict(X_test), index=X_test.index) == {pos}
+
+print(really.sum(), guessed.sum())"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">1587 526</pre></div>
+<p><code>really</code> is True for every test row whose real answer is the one we follow, and <code>guessed</code> is True for every row the model gave that answer to. The two numbers count them. In Bank Marketing, 1,587 test clients said yes, and the model says "yes" for 526.</p>
+<p>Next, we list the scores we want, and ask for them for each group. <code>groups</code> comes from the question about bands.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="from sklearn.metrics import recall_score, precision_score
+
+scores_to_use = {'rows': count, 'share given this answer': selection_rate, 'recall': recall_score, 'precision': precision_score}
+by_group = MetricFrame(metrics=scores_to_use, y_true=really, y_pred=guessed, sensitive_features=groups)
+print(by_group.by_group.round(2))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">               rows  share given this answer  recall  precision
+age
+30 to 39     5464.0                     0.02    0.14       0.61
+40 to 49     3453.0                     0.02    0.16       0.68
+50 to 59     2488.0                     0.03    0.20       0.71
+60 and over   532.0                     0.25    0.48       0.61
+under 30     1627.0                     0.07    0.26       0.60</pre></div>
+<p>There is one line for each group, in alphabetical order, and one column for each score.</p>
+<ol class="steps-list">
+<li><code>rows</code> is the size of the group.</li>
+<li><code>share given this answer</code> is the share of the group that the model gave our answer to.</li>
+<li><code>recall</code> is the share of the group's real "yes" rows that the model found.</li>
+<li><code>precision</code> is the share of the model's "yes" guesses for the group that were right.</li>
+</ol>
+<p>In Bank Marketing, the model says "yes" for 2% of clients in their thirties and for 25% of clients who are 60 or over. It finds 14% of the clients in their thirties who really said yes, and 48% of those who are 60 or over. Precision is 0.61 for both.</p>
+<p>On your own data, read down one column at a time, and look for the group that stands apart. If your target has more than two answers, the table follows the one answer you typed, and treats every other answer as "not that one".</p>
+<p>If something looks wrong, it is usually one of these.</p>
+<ol class="steps-list">
+<li>The first number printed is 0, or every recall is 0. The answer in the box does not match your data. A number answer is typed without quotes, as in <code>1</code>.</li>
+<li>The second number printed is 0 or only a handful. Your model hardly ever gives this answer, so every group's scores rest on a few rows. Say so in your report, and try the check with another of your models.</li>
+<li><code>ValueError: Feature ... contains missing values</code> means that a group has empty cells, so add <code>.fillna('unknown')</code> as in the question about bands.</li>
+<li>A warning that says <code>Precision is ill-defined</code> or <code>Recall is ill-defined</code> means that one group has no rows to work that score out from, and it is shown as 0. That is not a real 0, so do not report a gap that comes from that group.</li>
+</ol>
+<p>In your report, show this table, and say in words which group the model works best for and which it works worst for, with the numbers.</p>
+</div></div></section>
+
+<section class="q" id="q-gap"><button class="qhead" aria-expanded="false"><span class="title">How do I show the gap between groups? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>One number for the gap, and a bar chart, let a reader see the difference without reading the whole table.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>A reader should not have to compare every pair of lines in the table. <code>.difference()</code> does it for us. For each score, it takes the highest group and the lowest group, and gives the distance between them. This uses <code>by_group</code> from the question above.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(by_group.difference().round(2))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">rows                       4932.00
+share given this answer       0.23
+recall                        0.34
+precision                     0.11
+dtype: float64</pre></div>
+<p>In Bank Marketing, recall differs by 0.34 between the best and the worst age group (0.48 against 0.14), and precision by only 0.11. A gap of 0 would mean that every group gets the same score. We ignore the <code>rows</code> line, because it only compares the sizes of the groups. Next, we draw one score as a bar for each group:</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="by_group.by_group['recall'].plot.bar()
+plt.ylabel('Recall')
+plt.show()"></pre></div>
+<div class="figbox small"><span class="olabel">Example output</span><img src="assets/fairness_recall_bar.png" alt="A bar chart of recall for five age groups on Bank Marketing. The bars for 30 to 39, 40 to 49 and 50 to 59 are at 0.14, 0.16 and 0.20. The bar for 60 and over reaches 0.48, and the bar for under 30 reaches 0.26."></div>
+<p>There is one bar for each group, and the height of the bar is that group's recall. On your own chart, look for a bar that is much taller or shorter than the others. To draw a different score, change <code>'recall'</code> to another heading from the table, and change the label to match.</p>
+<p>In your report, give the gap as two numbers and the groups they belong to ("0.48 for clients who are 60 or over, against 0.14 for clients in their thirties"). The single number from <code>.difference()</code> does not say which groups it is about.</p>
+</div></div></section>
+
+<section class="q" id="q-small"><button class="qhead" aria-expanded="false"><span class="title">Is the gap real, or is the group too small? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>A score worked out on a handful of rows can swing a long way when one row changes.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>Recall is a share of the rows that really have our answer. If a group has only a few of those rows, one guess more or less moves its recall a long way, so a gap can appear by chance. Before we believe a gap, we count the rows behind it. This uses <code>groups</code>, <code>really</code> and <code>guessed</code> from the questions above.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(pd.crosstab(groups, really))
+print(pd.crosstab(groups, guessed))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">y            False  True
+age
+under 30      1348    279
+30 to 39      4896    568
+40 to 49      3122    331
+50 to 59      2248    240
+60 and over    363    169
+col_0        False  True
+age
+under 30      1506    121
+30 to 39      5333    131
+40 to 49      3377     76
+50 to 59      2422     66
+60 and over    400    132</pre></div>
+<p>The first table counts the rows in each group that really have our answer (the <code>True</code> column), and recall is a share of that number. The second table, headed <code>col_0</code>, counts the rows the model gave the answer to, and precision is a share of that number.</p>
+<p>In Bank Marketing, the smallest age group still has 169 clients who said yes, so its recall of 0.48 rests on plenty of rows. Grouping by <code>job</code> is different. Only 8 of the 92 test clients whose job is "unknown" said yes, so one more client found would move that group's recall from 0.38 to 0.50.</p>
+<p>As a rule of thumb, a group needs about 30 test rows, and about 10 of them in the <code>True</code> column, before its scores mean much. On your own data, there are three things we can do with a group smaller than that.</p>
+<ol class="steps-list">
+<li>Join it to a neighbouring group, with wider bands in <code>pd.cut</code>.</li>
+<li>Keep it, and say that its score is uncertain.</li>
+<li>If every group is small, which happens when the whole table has only a few hundred rows, carry on anyway. We then write that the test set is too small to show whether the groups are treated differently, and give the sizes. That is a finding, and it belongs in the report.</li>
+</ol>
+<p>In your report, give the number of rows beside every group's score.</p>
+</div></div></section>
+
+<section class="q" id="q-care"><button class="qhead" aria-expanded="false"><span class="title">Which gap should I care about? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>Each column of the table matches one idea of what fair means, and we choose by asking who pays for which mistake.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>The table gave us three scores for each group. Each one has a name for what it would mean for the groups to be equal on it.</p>
+<ol class="steps-list">
+<li><strong>Demographic parity</strong> means that <code>share given this answer</code> is the same for each group. In Bank Marketing it is 2% against 25%, so this is not met.</li>
+<li><strong>Equal opportunity</strong> means that <code>recall</code> is the same for each group. Here it is 0.14 against 0.48, so this is not met either.</li>
+<li><strong>Predictive parity</strong> means that <code>precision</code> is the same for each group. Here it is 0.61 for both groups, so this one is met.</li>
+</ol>
+<p>We usually cannot have all three. In Bank Marketing, 32% of the clients who are 60 or over really said yes, against 10% of clients in their thirties. When the groups really differ like this, making one score equal pushes another apart.</p>
+<p>So we have to choose, and the choice comes from the mistakes. If a missed "yes" is what hurts people, we care about recall, and if a wrong "yes" is what hurts them, we care about precision. <a href="#q-affected" data-jump="q-affected">"Who is affected when my model is wrong?"</a> in the third panel sets the mistakes out.</p>
+<p>In your report, say which of the three matters most for your problem and why, and then say whether your model meets it, with the two numbers.</p>
+</div></div></section>
+</div>
+
+<!-- ============================================================ 2 -->
+<div class="group" id="g-source" hidden>
+<p class="gintro">A gap between groups has to come from somewhere, which is either a column the model uses or the data it was given. The questions below look for the source, starting with what we found in the Explain stage.</p>
+
+<section class="q" id="q-lean"><button class="qhead" aria-expanded="false"><span class="title">Is a column about people important to my model? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>Permutation importance from the Explain stage already tells us how much the model depends on each column.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>If the model depends on a column about people, that column is the first place to look for the cause of a gap. We measured this in the Explain stage, so we only need to look the column up in <code>drops</code>, the list of drops from <a href="explain.html#q-shuffle">"How do I run permutation importance?"</a>.</p>
+<div class="extra"><span class="tag">Interactive</span> Type your column about people <input data-key="fgcol" value="age">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(drops[drops.index.str.startswith('{fgcol}')].round(3))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">age    0.008
+dtype: float64</pre></div>
+<p><code>startswith</code> picks out every column whose name begins with what we typed. That matters for a text column, which <code>get_dummies</code> split into several columns, so typing <code>job</code> lists <code>job_retired</code>, <code>job_student</code> and the rest.</p>
+<p>In Bank Marketing, shuffling <code>age</code> lowers the score by 0.008, which puts it 11th of the 51 columns. So the model uses age, but it is not one of the most important columns. The <a href="explain.html#q-whatif">partial dependence plot</a> in the Explain stage showed how the model uses it. The average chance of "yes" steps up from about 0.11 to about 0.20 just after 60.</p>
+<p>If you see <code>NameError: name 'drops' is not defined</code>, run permutation importance in the Explain stage first. If nothing is listed, no column begins with the name you typed.</p>
+<p>In your report, say what permutation importance or the partial dependence plot showed for this column, and connect it to the gap you found between the groups.</p>
+</div></div></section>
+
+<section class="q" id="q-proxy"><button class="qhead" aria-expanded="false"><span class="title">Could another column stand in for it? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>A column that goes hand in hand with a group tells the model which group a row is in, even if the group's own column is gone.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>Taking a column about people out of the table does not always take away what it says. If another column lines up closely with the groups, the model can learn the same thing from that one. To check, we count how the values of the other column are shared out between our groups. This uses <code>people</code> and <code>groups</code> from the first panel.</p>
+<div class="extra"><span class="tag">Interactive</span> Type another text column that might line up with your groups <input data-key="fgother" value="job">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(pd.crosstab(people['{fgother}'], groups, normalize='index').round(2))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">age            under 30  30 to 39  40 to 49  50 to 59  60 and over
+job
+admin.             0.15      0.43      0.27      0.14         0.01
+blue-collar        0.11      0.41      0.29      0.17         0.01
+entrepreneur       0.07      0.41      0.29      0.21         0.01
+housemaid          0.04      0.26      0.28      0.35         0.06
+management         0.09      0.46      0.26      0.17         0.02
+retired            0.00      0.01      0.05      0.45         0.49
+self-employed      0.10      0.38      0.30      0.20         0.02
+services           0.15      0.45      0.24      0.15         0.00
+student            0.77      0.21      0.02      0.00         0.00
+technician         0.11      0.46      0.26      0.16         0.01
+unemployed         0.13      0.38      0.25      0.23         0.01</pre></div>
+<p>Each line is one value of the other column, and the numbers across it are the shares of those rows in each of our groups, so each line adds up to 1. A line that looks very different from the others gives the group away.</p>
+<p>In Bank Marketing, 49% of the test clients whose job is "retired" are 60 or over, against 2% or less for almost every other job, and 77% of students are under 30. So <code>job</code> tells the model a good deal about age. A column like this is called a proxy.</p>
+<p>These shares are for the test rows. In the lecture we counted every client in the file, which gives 48% for retired clients.</p>
+<p>On your own data, try the columns that you would expect to go with your group, such as a job with age, a first name or a title with sex, or a postcode with race or income. This check is for a text column, so cut a number column into bands first, as we did for age.</p>
+<p>In your report, name the column, give the shares that show the link, and say what the model could learn from it.</p>
+</div></div></section>
+
+<section class="q" id="q-remove"><button class="qhead" aria-expanded="false"><span class="title">What happens if I remove the column? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>We train the same model without the column about people, and score each group again to see whether the gap closes.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>The obvious fix for a gap is to take the column away. Whether that works is something we can test, in two steps. First, we list the columns to keep, and print the ones we are leaving out.</p>
+<div class="extra"><span class="tag">Interactive</span> Type your column about people <input data-key="fgcol" value="age">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="keep = [c for c in X_train.columns if not c.startswith('{fgcol}')]
+print([c for c in X_train.columns if c not in keep])"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">['age']</pre></div>
+<p>Check that the list holds only the column you meant, because <code>startswith</code> also catches any other column whose name begins the same way.</p>
+<p>Second, we train a fresh copy of our model on the columns we kept, and score each group as before. <code>clone</code> makes an untrained copy of a model with the same settings. <code>scores_to_use</code>, <code>really</code> and <code>groups</code> come from the first panel.</p>
+<div class="extra"><span class="tag">Interactive</span> Type the name of your trained model <input data-key="model" value="model"> and the answer to follow <input data-key="pos" value="'yes'">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="from sklearn.base import clone
+
+model_without = clone({model}).fit(X_train[keep], y_train)
+guessed_without = pd.Series(model_without.predict(X_test[keep]), index=X_test.index) == {pos}
+
+by_group_without = MetricFrame(metrics=scores_to_use, y_true=really, y_pred=guessed_without, sensitive_features=groups)
+print(by_group_without.by_group.round(2))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">               rows  share given this answer  recall  precision
+age
+30 to 39     5464.0                     0.03    0.15       0.59
+40 to 49     3453.0                     0.02    0.17       0.68
+50 to 59     2488.0                     0.03    0.21       0.66
+60 and over   532.0                     0.17    0.34       0.64
+under 30     1627.0                     0.06    0.24       0.66</pre></div>
+<p>In Bank Marketing, the model that has never seen <code>age</code> still says "yes" for 17% of clients who are 60 or over, against 3% of clients in their thirties. The gap is smaller than before (25% against 2%), and it has not gone.</p>
+<p>The model's score is the same, 0.893, with and without the column. It still knows who is older, from <code>job_retired</code> and the other columns that go with age.</p>
+<p>On your own data, compare this table with the one from "How do I score each group separately?", and say whether the gap closed, shrank or stayed.</p>
+<p>In your report, give the gap before and after, and the model's score before and after. If the gap stays, say which column you think is standing in.</p>
+</div></div></section>
+
+<section class="q" id="q-missing"><button class="qhead" aria-expanded="false"><span class="title">Who is missing from my data? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>A model can only learn about the people who are in the table, and somebody decided who those were.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>Every dataset was collected by somebody, in one place, over one period, for their own reasons. People who were never recorded are not in the table, and the model has learned nothing about them. So we look at how the rows are shared out between our groups.</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(groups.value_counts(normalize=True).sort_index().round(2))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">age
+under 30       0.12
+30 to 39       0.40
+40 to 49       0.25
+50 to 59       0.18
+60 and over    0.04</pre></div>
+<p>In Bank Marketing, only 4% of the test clients are 60 or over, and the documentation tells us why. The table records the clients that one Portuguese bank chose to phone between May 2008 and November 2010. The bank phoned few older clients, and anybody it never phoned is not there at all.</p>
+<p>Next, read your own dataset's documentation, and look for three things.</p>
+<ol class="steps-list">
+<li>It should say who collected the data.</li>
+<li>It should say where and when the data was collected.</li>
+<li>It should say how the rows were chosen.</li>
+</ol>
+<p>Then compare the shares above with the people your model would be used on.</p>
+<p>If the documentation does not say when or where the data was collected, write that down, and say what it stops us from knowing about the people or things in the table. If it says that the values were made by a simulation, nobody was recorded at all, so ask what the simulation could have left out that real cases would have.</p>
+<p>In your report, say who collected your data and how, name one group that is missing or thin, and say what that means for trusting the model's guesses about that group.</p>
+</div></div></section>
+</div>
+
+<!-- ============================================================ 3 -->
+<div class="group" id="g-after" hidden>
+<p class="gintro">So far the model has only been scored. The questions below ask what happens when somebody acts on its guesses. They ask who is affected by a wrong one, whether the model keeps working, and where it should stop.</p>
+
+<section class="q" id="q-affected"><button class="qhead" aria-expanded="false"><span class="title">Who is affected when my model is wrong? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>A model can be wrong in two ways, and each way lands on somebody different.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>To see who a wrong guess affects, we first have to say what somebody would do with a guess. In Bank Marketing, the bank phones every client the model says "yes" for. Then we count the four things that can happen. This uses <code>really</code> and <code>guessed</code> from "How do I score each group separately?".</p>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print(pd.crosstab(really, guessed, rownames=['really'], colnames=['model guessed']))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">model guessed  False  True
+really
+False          11784    193
+True            1254    333</pre></div>
+<p>Each line is what really happened, and each column is what the model guessed. In Bank Marketing, the four boxes mean this.</p>
+<ol class="steps-list">
+<li>333 clients are phoned and say yes.</li>
+<li>11,784 clients are left alone, and would have said no.</li>
+<li>193 clients are phoned and say no. Each of them gets a call they did not want, and the bank pays for a call that earns nothing.</li>
+<li>1,254 clients are not phoned, and would have said yes. They never hear about the offer, and the bank loses the sale.</li>
+</ol>
+<p>The last two are the mistakes. The people and organisations a model's guesses affect are called its stakeholders. Here they are the clients, the staff who make the calls, and the bank.</p>
+<p>If each row of your table is a thing, the stakeholders are whoever acts on the guess. Think of a model that guesses whether a photo breaks a website's rules. When it wrongly says that one does, the person who posted the photo has it taken down, and when it misses one, the people who see the photo are the ones affected.</p>
+<p>On your own data, write one sentence for each of the two mistakes, saying who it happens to and what it costs them. Then go back to "How do I score each group separately?" and check whether one group gets more of the costly mistake than another.</p>
+<p>In your report, name your stakeholders, say which mistake is worse and for whom, and give the number of each mistake.</p>
+</div></div></section>
+
+<section class="q" id="q-later"><button class="qhead" aria-expanded="false"><span class="title">Would my model still work on later data?<small>A model is trained on the past and used on the future, so we test it on the rows that came last.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>Our usual split mixes the rows before it holds some back, so the test set looks just like the training set. Real use is harder, because the model meets rows that were collected after it was trained. We can only copy that if the rows of the table are in date order, so check your dataset's documentation first. Bank Marketing's says that its rows run from May 2008 to November 2010.</p>
+<p>If your documentation does not say that the rows are in date order, do not run the code below. Rows in some other order, such as sorted by the answer, give two scores that differ for a reason that has nothing to do with time. In that case, say in your report that you could not test the model on later data, and name one thing about your problem that could change over time.</p>
+<p>If your rows are in date order, we split again without mixing. <code>shuffle=False</code> keeps the rows in order, so the first 70% become the training set and the last 30% become the test set. <code>X</code> and <code>y</code> are the table and the target from <a href="build.html#q-xy">the Build stage</a>, before the split.</p>
+<div class="extra"><span class="tag">Interactive</span> Type the name of your trained model <input data-key="model" value="model">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="from sklearn.model_selection import train_test_split
+from sklearn.base import clone
+
+X_early, X_late, y_early, y_late = train_test_split(X, y, test_size=0.3, shuffle=False)
+
+later_model = clone({model}).fit(X_early, y_early)
+print(round(later_model.score(X_late, y_late), 3))
+print(y_late.value_counts(normalize=True).round(3))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">0.746
+y
+no     0.746
+yes    0.254
+Name: proportion, dtype: float64</pre></div>
+<p><code>clone</code> makes an untrained copy of our model, and we train the copy on the early rows only. The first number is its score on the late rows. The list under it is the share of each answer among the late rows, which is the score we would get by always guessing the most common one.</p>
+<p>In Bank Marketing, the usual split gave our model 0.893. Trained on the early clients and tested on the late ones, it scores 0.746, which is exactly what always guessing "no" would score. The model learned from months when 6% of clients said yes, and was tested on months when 25% did.</p>
+<p>On your own data, compare this score with your usual test score. A large fall means that the data changed over time. <code>.score</code> gives accuracy, which hardly moves when a rare answer is found less often, so compare the score you chose in the Evaluate stage as well.</p>
+<p>In your report, give the two scores side by side, and say what you think changed between the early and the late rows.</p>
+</div></div></section>
+
+<section class="q" id="q-watch"><button class="qhead" aria-expanded="false"><span class="title">How would I notice my model getting worse? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>Once a model is in use, we keep checking a few numbers, so that a change in the data is seen early.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>When the data a model meets stops looking like the data it learned from, its guesses get worse without any error appearing. This is called distributional shift. The only way to see it is to keep comparing new rows with the rows the model was trained on, which is called monitoring.</p>
+<p>We can practise on the early and late rows from the question above. First we compare the share of our answer, then the average of one column:</p>
+<div class="extra"><span class="tag">Interactive</span> Type the answer to follow <input data-key="pos" value="'yes'"> and a number column to watch <input data-key="fgwatch" value="age">, then run the code below.</div>
+<div class="codebox"><button class="copy">Copy</button><pre data-code="print((y_early == {pos}).mean().round(3), (y_late == {pos}).mean().round(3))
+print(X_early['{fgwatch}'].mean().round(1), X_late['{fgwatch}'].mean().round(1))"></pre></div>
+<div class="outbox"><span class="olabel">Example output</span><pre class="o">0.058 0.254
+41.1 40.5</pre></div>
+<p>On each line, the first number is for the early rows and the second is for the late rows. In Bank Marketing, the share of "yes" rose from 0.058 to 0.254, while the average age hardly moved (41.1 to 40.5). An average can hide a change, though. The share of clients who are 60 or over rose from 2% to 9%. So we watch more than one number.</p>
+<p>For a model in real use, these are the four things to watch, from the earliest warning to the latest:</p>
+<ol class="steps-list">
+<li>The share of each answer the model gives. This needs no real answers, so it can be checked every day.</li>
+<li>The typical values of the columns that are most important to the model (your top columns from the Explain stage).</li>
+<li>The model's score, once the real answers arrive.</li>
+<li>The score for each group, because one group can get worse while the overall score holds.</li>
+</ol>
+<p>In your report, say which numbers you would watch for your own model, how often, and what change would make you train it again.</p>
+</div></div></section>
+
+<section class="q" id="q-limits"><button class="qhead" aria-expanded="false"><span class="title">What should my model not be used for? <span class="modpill" title="Asked for in the CMM548 coursework. Optional for CM3151.">CMM548</span><small>Every model has edges, set by the data it learned from and the question it was trained to answer.</small></span><span class="chev">▾</span></button>
+<div class="qbody"><div class="qinner">
+<p>A model is only known to work on data like the data it was tested on, for the question it was trained to answer. There are three edges to look for, and each one comes from something earlier on this page. Our examples are from Bank Marketing.</p>
+<ol class="steps-list">
+<li><strong>Other people</strong> are the first edge. The model learned from the clients of one Portuguese bank, so it should not be used for another bank or another country without being tested there. Its guesses about clients who are 60 or over rest on 4% of the data.</li>
+<li><strong>Another time</strong> is the second. The model learned from 2008 to 2010, and its score fell to that of always guessing "no" on its own later months. It should not be used years later without the checks in "How would I notice my model getting worse?".</li>
+<li><strong>Another question</strong> is the third. The model was trained to guess who would say yes to a phone call. It says nothing about whether the product is right for the client, so it should not decide who is offered one.</li>
+</ol>
+<p>In your report, write these three edges for your own model, each tied to something you found. These are a group that is thin in your data, the dates your data covers, and the exact question your target answers.</p>
+</div></div></section>
+</div>
+
+</div>
+
+</main>
+<script>
+const vals = {df:'df', target:'target', model:'model', pos:"'yes'", fgfile:'your_file.csv', fgcol:'age', fgother:'job', fgwatch:'age'};
+try{ Object.assign(vals, JSON.parse(localStorage.getItem('cw-names')||'{}')); }catch(e){}
+function sub(s){ return s.replace(/\{(\w+)\}/g, (m,k)=> vals[k] ?? m); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function refresh(){ document.querySelectorAll('pre[data-code]').forEach(p=> p.innerHTML = esc(sub(p.dataset.code)));
+  document.getElementById('nm-df').textContent = vals.df; document.getElementById('nm-target').textContent = vals.target;
+  document.querySelectorAll('input[data-key]').forEach(i=>{ if(i.value!==vals[i.dataset.key]) i.value=vals[i.dataset.key]; }); }
+document.querySelectorAll('input[data-key]').forEach(i=> i.addEventListener('input', e=>{ vals[e.target.dataset.key]=e.target.value; try{localStorage.setItem('cw-names',JSON.stringify(vals));}catch(x){} refresh(); }));
+refresh();
+const nb=document.getElementById('namesbtn'), np=document.getElementById('namespanel');
+nb.addEventListener('click',()=>{ const open=np.hidden; np.hidden=!open; nb.setAttribute('aria-expanded',open); if(open) np.querySelector('input').focus(); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.namesdock')){ np.hidden=true; nb.setAttribute('aria-expanded','false'); } });
+document.querySelectorAll('.copy').forEach(b=> b.addEventListener('click', ()=>{ const t = sub(b.parentElement.querySelector('pre').dataset.code); navigator.clipboard?.writeText(t).then(()=>{ b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1200); }); }));
+const qs=[...document.querySelectorAll('.q')];
+function setOpen(q, open){ q.classList.toggle('open', open); q.querySelector('.qhead').setAttribute('aria-expanded', open); }
+qs.forEach(q=> q.querySelector('.qhead').addEventListener('click', ()=>{
+  const opening = !q.classList.contains('open');
+  qs.forEach(o=>{ if(o!==q && o.classList.contains('open')) setOpen(o,false); });
+  setOpen(q, opening);
+  if(opening) setTimeout(()=> q.scrollIntoView({behavior:'smooth', block:'start'}), 60);
+}));
+let current = null;
+function pick(g, scroll, keep){
+  if (g === current && !keep) g = null;
+  current = g;
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('on', x.dataset.group===g));
+  document.querySelectorAll('.group').forEach(x=>{ const on = g && x.id==='g-'+g; if(on && x.hidden){ x.hidden=false; x.classList.remove('show'); void x.offsetWidth; x.classList.add('show'); } else if(!on) x.hidden=true; });
+  if(g && scroll) document.getElementById('layout').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('.panel').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); pick(a.dataset.group,true); }));
+// type cards: each card opens its own branch under the cards, one at a time, and closes it when picked again
+document.querySelectorAll('.tcard').forEach(c=> c.addEventListener('click', e=>{ e.preventDefault();
+  const set=c.closest('.typecards'), opening=document.getElementById(c.dataset.branch).hidden;
+  set.querySelectorAll('.tcard').forEach(x=>{ const on = x===c && opening; x.classList.toggle('on', on); x.setAttribute('aria-expanded', on); document.getElementById(x.dataset.branch).hidden = !on; }); }));
+// links to a panel: open it and scroll to it
+document.querySelectorAll('a[data-panel]').forEach(a=> a.addEventListener('click', e=>{ e.preventDefault(); pick(a.dataset.panel, true, true); }));
+// links to another question on this page: open its panel, then the question
+document.querySelectorAll('a[data-jump]').forEach(a=> a.addEventListener('click', e=>{ e.preventDefault(); const t=document.getElementById(a.dataset.jump); if(!t) return;
+  pick(t.closest('.group').id.slice(2), false, true);
+  qs.forEach(o=>{ if(o!==t && o.classList.contains('open')) setOpen(o,false); }); setOpen(t,true); setTimeout(()=> t.scrollIntoView({behavior:'smooth', block:'start'}), 60); }));
+if(location.hash){ const q=document.querySelector(location.hash); if(q && q.classList.contains('q') && q.closest('.group')){ pick(q.closest('.group').id.slice(2),false); setOpen(q,true); q.scrollIntoView(); } }
+// review mode: every paragraph on this page is new wording, so ?review shades all of it
+if(/[?&]review\b/.test(location.search)){ document.body.classList.add('review');
+  document.querySelectorAll('.intro-text p, .gintro, .qinner > p, .qinner li, .qhead small, .panel p, .dscard p, .branch p, .extra').forEach(e=> e.setAttribute('data-draft','')); }
+</script>
+</body></html>
